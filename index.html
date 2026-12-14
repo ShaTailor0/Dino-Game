@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jumping Dino</title>
+    <style>
+        body{
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            font-family:cursive;
+        }
+        #game-container{
+            width: 600px;
+            height: 200px;
+            margin: 20px auto;
+            border: 2px solid rgb(19, 34, 102);
+            background-color:aliceblue ;
+            overflow: hidden;
+            position: relative;
+        }
+        #dino{
+            position: absolute;
+            background-image: url('./Dino_Image-removebg-preview.png');
+            background-size: cover;
+            height: 50px;
+            width: 50px;
+            bottom: 12px;
+            left: 50px;
+        }
+        #road{
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 12px;
+            width: 200%;
+            background:repeating-linear-gradient(
+                to right,
+                black 0px, 
+                black 20px,
+                white 20px,
+                white 40px
+            );
+            animation: road-dash 3.5s linear infinite;
+        }
+        #obstacle{
+            position: absolute;
+            height: 30px;
+            width: 20px;
+            border: none;
+            background:aquamarine ;
+            bottom: 12px;
+            right: 0;
+        }
+        #jump{
+            padding: 10px 20px;
+            background-color: rgb(138, 194, 225);
+            border-radius: 10px;
+            border: none;
+            font-weight: bold;
+           box-shadow: 0px 2px 2px 2px #636977;
+
+
+
+            
+        }
+        #jump:hover{
+            box-shadow: none;
+        }
+
+        @keyframes road-dash {
+            from {transform: translateX(0);}
+            to {transform: translateX(-50%);}
+        }
+
+    </style>
+</head>
+<body>
+    <section>
+        <h1>Jumping Dino!</h1>
+        <button id="jump" onclick="jump()">Jump!</button>
+        <p id="score">Score: 0</p>
+        <p id="high-score">High Score: 0</p>
+    </section>
+    <div id="game-container">
+        <div id="road">
+
+        </div>
+        <div id="dino"></div>
+        <div id="obstacle"></div>
+    </div>
+<audio src="./jump.mp3" id="jumpSound"></audio>
+<audio src="./sad saxophone.mp3" id="gameOverSound"></audio>
+    <script>
+        const dino = document.getElementById('dino')
+        const obstacle = document.getElementById('obstacle')
+        const scoreDisplay = document.getElementById('score')
+        const highScoreDisplay = document.getElementById('high-score')
+        let score = 0;
+        let highscore = localStorage.getItem('highscore') ||  0;
+       let isJumping = false
+       let obstacleSpeed = 20
+let SJ = document.getElementById("jumpSound")
+let SGO = document.getElementById("gameOverSound")
+
+        highScoreDisplay.innerText = `High Score: ${highscore}`
+
+        function randomColor() {
+            const r = Math.floor(Math.random()*256)
+            const g = Math.floor(Math.random()*256)
+            const b = Math.floor(Math.random()*256)
+            return`rgb(${r}, ${g}, ${b})`        
+        }
+
+          function checkCollision() {
+                const dinorect = dino.getBoundingClientRect()
+                 const obstaclerect = obstacle.getBoundingClientRect()
+                 return !(
+                    dinorect.top >obstaclerect.bottom || 
+                    dinorect.bottom < obstaclerect.top ||
+                    dinorect.left > obstaclerect.right ||
+                     dinorect.right < obstaclerect.left
+                 )
+    
+            }
+
+        function jump() {
+
+            if (isJumping) return
+            isJumping = true
+            SJ.play()
+            let jumpHeight = 0
+            const jumpInterval = setInterval(() => {
+                
+                if (jumpHeight >= 110) {
+                    clearInterval(jumpInterval)
+                    const fallInterval = setInterval(()=> {
+                        if (jumpHeight <= 10) {
+                            clearInterval(fallInterval)
+                                dino.style.left = '50px'
+                                isJumping = false
+
+                        }
+                        jumpHeight -= 5
+                        dino.style.bottom = jumpHeight + 'px' 
+                    }, 20)
+                    dino.style.left = '60px'
+                } 
+                jumpHeight += 5
+                        dino.style.bottom = jumpHeight + 'px'
+            }, 20);
+           
+        }
+
+        function moveObstacle() {
+        let obstaclePosition= 600;
+        let obstacleHeight= 10+ Math.random()*20;
+        obstacle.style.height = `${obstacleHeight}px`;
+        obstacle.style.background=randomColor()
+
+        const obstacleInterval = setInterval(() => {
+            if(obstaclePosition <= 0 ){
+                clearInterval(obstacleInterval);
+                score++;
+                scoreDisplay.innerText = `Score: ${score}`;
+                
+                if (score > highscore) {
+                    highscore=score
+                    highScoreDisplay.innerText = `High Score: ${highscore}`
+                localStorage.setItem('highscore', highscore);
+            } 
+            let randomDelay = Math.random()*2000+1000
+           setTimeout(moveObstacle,randomDelay);
+        }   else{
+                obstaclePosition -=5;
+                obstacle.style.right= 600 - obstaclePosition +'px'
+
+                if (checkCollision()) {
+                    clearInterval(obstacleInterval)
+                    SGO.play()
+                    alert(`Game Over! Your score is ${score}. High Score: ${highscore}`)
+                    location.reload()
+                }
+            }
+    }, obstacleSpeed);
+
+      
+        }
+    
+        moveObstacle()
+
+ document.addEventListener('keydown',(jumpSpace)=>{
+    if (jumpSpace.key===' ') {
+        jump()
+    }
+ })
+    
+
+</script>
+
+
+
+</body>
+</html>
